@@ -1,0 +1,177 @@
+nqueens-project/          # 工程根目录
+├── src/
+│   └── nqueens/          # 核心包
+│       ├── __init__.py
+│       └── core.py       # N皇后核心算法
+├── tests/                # 测试目录
+│   ├── __init__.py
+│   └── test_nqueens.py   # 单元测试
+├── pyproject.toml        # 工程配置
+├── .gitignore            # Git忽略规则
+└── README.md             # 使用说明
+
+
+"""N皇后问题实现包"""
+from .core import solve_nqueens, print_solution
+
+__version__ = "0.1.0"
+__all__ = ["solve_nqueens", "print_solution"]
+
+"""N皇后问题核心实现"""
+
+def solve_nqueens(n: int) -> list[list[int]]:
+    """
+    求解N皇后问题
+    :param n: 棋盘大小（皇后数量）
+    :return: 所有合法解，格式：[col0, col1, ..., coln-1]（索引=行，值=列）
+    """
+    if not isinstance(n, int):
+        raise TypeError("N必须是整数")
+    if n < 0:
+        raise ValueError("N不能为负数")
+    if n == 0:
+        return []
+    
+    solutions = []
+    
+    def backtrack(row: int, queens: list[int]):
+        if row == n:
+            solutions.append(queens.copy())
+            return
+        
+        for col in range(n):
+            # 检查列和斜线冲突
+            valid = True
+            for r in range(row):
+                c = queens[r]
+                if c == col or abs(row - r) == abs(col - c):
+                    valid = False
+                    break
+            if valid:
+                queens[row] = col
+                backtrack(row + 1, queens)
+    
+    backtrack(0, [-1] * n)
+    return solutions
+
+def print_solution(solution: list[int]):
+    """打印单个解的棋盘样式"""
+    n = len(solution)
+    for row in range(n):
+        line = ["Q" if col == solution[row] else "." for col in range(n)]
+        print(" ".join(line))
+
+"""N皇后测试包"""
+
+"""N皇后问题单元测试"""
+import pytest
+from src.nqueens.core import solve_nqueens
+
+# 已知正确解数量
+VALID_COUNTS = {
+    1: 1,
+    2: 0,
+    3: 0,
+    4: 2,
+    8: 92
+}
+
+def is_valid_solution(n: int, solution: list[int]) -> bool:
+    """验证单个解的合法性"""
+    if len(solution) != n:
+        return False
+    # 检查列唯一
+    if len(set(solution)) != n:
+        return False
+    # 检查斜线唯一
+    for i in range(n):
+        for j in range(i + 1, n):
+            if abs(i - j) == abs(solution[i] - solution[j]):
+                return False
+    return True
+
+@pytest.mark.parametrize("n", VALID_COUNTS.keys())
+def test_solution_count(n: int):
+    """测试解数量正确性"""
+    solutions = solve_nqueens(n)
+    assert len(solutions) == VALID_COUNTS[n], f"N={n}解数量错误"
+
+@pytest.mark.parametrize("n", [4, 8])
+def test_solution_validity(n: int):
+    """测试解的合法性"""
+    solutions = solve_nqueens(n)
+    for sol in solutions:
+        assert is_valid_solution(n, sol), f"非法解：{sol}"
+
+def test_edge_cases():
+    """测试边界场景"""
+    # N=0
+    assert solve_nqueens(0) == []
+    # 负数N
+    with pytest.raises(ValueError):
+        solve_nqueens(-2)
+    # 非整数N
+    with pytest.raises(TypeError):
+        solve_nqueens(8.5)
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel", "pytest>=7.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nqueens"
+version = "0.1.0"
+authors = [
+    { name = "Your Name", email = "your.email@example.com" }
+]
+description = "N皇后问题的Python实现与单元测试"
+requires-python = ">=3.8"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]  # 让pytest找到src下的代码
+testpaths = ["tests"]
+
+# Python缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 虚拟环境
+venv/
+env/
+.venv/
+ENV/
+
+# 测试/打包产物
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# IDE配置
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+
+
+# N皇后问题实现
+
+## 工程说明
+标准Python工程结构，实现N皇后算法并包含完整单元测试，支持N=4、N=8等规模验证。
+
+## 快速使用
+
+### 1. 安装依赖
+```bash
+pip install -e ".[test]"
+
+
